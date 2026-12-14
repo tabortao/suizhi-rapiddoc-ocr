@@ -1,0 +1,9 @@
+/target
+/output
+# 工作区私有记忆，不入库
+/.workbuddy
+# 本地缓存的原生包与手工下载物
+/.cache
+# 参考源码只作本地比对，不入库（256 MB，包含 demo 样张与测试夹具）
+/docs/Reference/
+*.pdb

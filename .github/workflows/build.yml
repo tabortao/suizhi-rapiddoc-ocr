@@ -1,0 +1,68 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  lint:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --release --locked
+      - name: Test
+        run: cargo test --release --locked
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [lint, test]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --release --locked
+      - name: Install native runtime
+        run: ./target/release/suizhi-rapiddoc-ocr.exe runtime install
+      - name: Package
+        shell: pwsh
+        run: |
+          $stage = "dist/suizhi-rapiddoc-ocr"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item target/release/suizhi-rapiddoc-ocr.exe $stage
+          Copy-Item README.md, CHANGELOG.md, 识别.bat $stage
+          Copy-Item -Recurse docs $stage/docs
+          if (Test-Path target/release/runtime) { Copy-Item -Recurse target/release/runtime $stage/runtime }
+          Compress-Archive -Path $stage -DestinationPath "dist/suizhi-rapiddoc-ocr-windows-x86_64.zip" -Force
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/suizhi-rapiddoc-ocr-windows-x86_64.zip
+          generate_release_notes: true
