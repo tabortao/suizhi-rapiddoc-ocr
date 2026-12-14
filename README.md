@@ -8,6 +8,18 @@
 
 纯 Rust，运行时不需要 Python。模型与原生运行库放在 exe 同级目录，整个文件夹可拷贝到离线机器使用。
 
+## 下载
+
+不想自己编译就用 [Releases](https://github.com/tabortao/suizhi-rapiddoc-ocr/releases) 里的预编译包：
+
+| 资产 | 说明 |
+| --- | --- |
+| `suizhi-rapiddoc-ocr-windows-x86_64.zip` | Windows x64 免安装包，内置 ORT / PDFium / GEOS，解压即用 |
+| `SHA256SUMS.txt` | 上面 zip 的 SHA-256，校验用 |
+| `latest`（预发布） | `main` 每次提交自动构建，仅供试用，资产会被覆盖 |
+
+包内**不含模型**：首次解析会按档位自动下载（`balanced` 约 811 MB），也可先执行 `suizhi-rapiddoc-ocr.exe models fetch --profile balanced`。
+
 ## 与 suizhi-oar-ocr 的区别
 
 | | suizhi-oar-ocr | 本项目 |
