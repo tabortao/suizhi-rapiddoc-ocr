@@ -139,7 +139,7 @@ pub struct InstallArgs {
     #[arg(long, value_name = "PATH")]
     pub from: Option<PathBuf>,
 
-    /// 覆盖下载镜像前缀，如 https://ghfast.top
+    /// 覆盖下载镜像前缀，如 https://ghfast.top；传 official 表示直连 GitHub
     #[arg(long, value_name = "URL")]
     pub mirror: Option<String>,
 

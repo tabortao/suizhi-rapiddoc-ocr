@@ -241,6 +241,12 @@ fn download(platform: &str, mirror: Option<&str>) -> Result<Vec<u8>> {
     let url = format!("{RELEASE_BASE}/sdk-v{NATIVE_VERSION}/{file}");
     let prefixes: Vec<String> = match mirror {
         Some(value) if value.contains("://") && value.ends_with(".zip") => return fetch(value),
+        // `--mirror official`：跳过镜像直连 GitHub，CI 等境外网络下更快也更稳。
+        Some(value)
+            if value.eq_ignore_ascii_case("official") || value.eq_ignore_ascii_case("github") =>
+        {
+            vec![String::new()]
+        }
         Some(value) => vec![if value.ends_with('/') {
             value.to_string()
         } else {

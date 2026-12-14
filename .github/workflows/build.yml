@@ -7,6 +7,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# 发布 Release / 上传资产需要写权限；新仓库默认只读，不声明会 403。
+permissions:
+  contents: write
+
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
@@ -40,29 +44,122 @@ jobs:
       - name: Test
         run: cargo test --release --locked
 
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
+  # 打包 Windows 发行包：main / tag / 手动触发都跑，产物上传为 workflow artifact。
+  package:
+    if: github.event_name != 'pull_request'
     needs: [lint, test]
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+
       - name: Build
         run: cargo build --release --locked
+
+      # 官方原生包（ORT/PDFium/GEOS），--mirror official 跳过镜像直连 GitHub
       - name: Install native runtime
-        run: ./target/release/suizhi-rapiddoc-ocr.exe runtime install
+        run: ./target/release/suizhi-rapiddoc-ocr.exe runtime install --mirror official
+
+      - name: Verify runtime
+        run: ./target/release/suizhi-rapiddoc-ocr.exe runtime status
+
       - name: Package
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
           $stage = "dist/suizhi-rapiddoc-ocr"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
+
           Copy-Item target/release/suizhi-rapiddoc-ocr.exe $stage
           Copy-Item README.md, CHANGELOG.md, 识别.bat $stage
+          # 中文名在部分解压工具下会乱码，另存一份 ASCII 名便于命令行使用
+          Copy-Item 识别.bat "$stage/ocr.bat"
           Copy-Item -Recurse docs $stage/docs
-          if (Test-Path target/release/runtime) { Copy-Item -Recurse target/release/runtime $stage/runtime }
-          Compress-Archive -Path $stage -DestinationPath "dist/suizhi-rapiddoc-ocr-windows-x86_64.zip" -Force
+          Copy-Item -Recurse target/release/runtime $stage/runtime
+
+          # 不含模型：model/ 目录留给首次运行自动下载，避免发行包膨胀到 800 MB+
+          New-Item -ItemType Directory -Force -Path "$stage/model" | Out-Null
+          @'
+          首次运行会按档位自动下载模型（balanced 约 811 MB），也可先执行：
+            suizhi-rapiddoc-ocr.exe models fetch --profile balanced
+          离线部署请参考 docs/MODELS.md。
+          '@ | Set-Content "$stage/model/README.txt" -Encoding utf8
+
+          $ver = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          "suizhi-rapiddoc-ocr $ver`ncommit ${{ github.sha }}`nbuilt $([DateTime]::UtcNow.ToString('u'))" |
+            Set-Content "$stage/VERSION.txt" -Encoding utf8
+
+          $zip = "dist/suizhi-rapiddoc-ocr-windows-x86_64.zip"
+          Compress-Archive -Path $stage -DestinationPath $zip -Force
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  suizhi-rapiddoc-ocr-windows-x86_64.zip" | Set-Content "dist/SHA256SUMS.txt" -Encoding utf8
+
+          Write-Host "包大小: $([math]::Round((Get-Item $zip).Length / 1MB, 1)) MB"
+          Get-ChildItem -Recurse $stage | Select-Object -ExpandProperty FullName
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: suizhi-rapiddoc-ocr-windows-x86_64
+          path: |
+            dist/suizhi-rapiddoc-ocr-windows-x86_64.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  # push tag v*：正式 Release
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [package]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: suizhi-rapiddoc-ocr-windows-x86_64
+          path: dist
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/suizhi-rapiddoc-ocr-windows-x86_64.zip
-          generate_release_notes: true
+          files: |
+            dist/suizhi-rapiddoc-ocr-windows-x86_64.zip
+            dist/SHA256SUMS.txt
+          fail_on_unmatched_files: true
+          body: |
+            Windows x64 免安装包：解压后双击 `识别.bat`，或命令行执行
+            `suizhi-rapiddoc-ocr.exe parse <文件> -o <输出目录>`。
+
+            - 已内置 ORT / PDFium / GEOS 运行库，无需另外安装。
+            - **不含模型**：首次解析会按档位自动下载（`balanced` 约 811 MB），
+              也可先跑 `suizhi-rapiddoc-ocr.exe models fetch --profile balanced`。
+            - 校验：`SHA256SUMS.txt` 与 zip 同目录。
+            - 模型与档位说明见 `docs/MODELS.md`。
+
+            ```powershell
+            .\suizhi-rapiddoc-ocr.exe doctor          # 环境自检
+            .\suizhi-rapiddoc-ocr.exe parse scan.pdf -o out
+            ```
+
+  # push main：滚动更新一个 latest 预发布，保证随时有可下载产物
+  latest:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [package]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: suizhi-rapiddoc-ocr-windows-x86_64
+          path: dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: 最新构建（main）
+          prerelease: true
+          files: |
+            dist/suizhi-rapiddoc-ocr-windows-x86_64.zip
+            dist/SHA256SUMS.txt
+          fail_on_unmatched_files: true
+          body: |
+            由 `main` 分支最近一次提交自动构建，仅用于试用，正式版本请看带版本号的 Release。
+
+            - 已内置 ORT / PDFium / GEOS 运行库。
+            - 不含模型，首次解析会按档位自动下载（`balanced` 约 811 MB）。
+            - 每次 main 有新提交会覆盖本页的资产。
