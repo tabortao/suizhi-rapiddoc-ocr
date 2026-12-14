@@ -36,11 +36,8 @@ pub fn model_dir() -> PathBuf {
 
 /// 原生运行库目录（ORT / PDFium / GEOS）：`SUIZHI_RAPIDDOC_RUNTIME_DIR` → exe 同级 `runtime/`。
 pub fn runtime_dir() -> PathBuf {
-    env_path(&[
-        "SUIZHI_RAPIDDOC_RUNTIME_DIR",
-        "RAPIDDOC_RUNTIME_DIR",
-    ])
-    .unwrap_or_else(|| exe_dir().join("runtime"))
+    env_path(&["SUIZHI_RAPIDDOC_RUNTIME_DIR", "RAPIDDOC_RUNTIME_DIR"])
+        .unwrap_or_else(|| exe_dir().join("runtime"))
 }
 
 /// 把默认目录写进 SDK 认的标准变量，等价于"整个目录跟着 exe 走"。

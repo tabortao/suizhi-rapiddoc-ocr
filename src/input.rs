@@ -182,8 +182,8 @@ fn parse_page(text: &str, whole: &str) -> Result<usize> {
 /// 页面尺寸 = 像素 × 72/200 pt（即 25.4/200 mm），与 SDK 的 200 DPI 渲染 1:1，
 /// 不做任何缩放，避免小字被重采样。
 pub fn image_to_pdf(bytes: &[u8], split_long: bool) -> Result<Vec<u8>> {
-    let image = image::load_from_memory(bytes)
-        .context("无法解码图片（支持 png/jpg/webp/bmp/tiff）")?;
+    let image =
+        image::load_from_memory(bytes).context("无法解码图片（支持 png/jpg/webp/bmp/tiff）")?;
     let (width, height) = (image.width() as usize, image.height() as usize);
     if width == 0 || height == 0 {
         bail!("图片尺寸为 0");

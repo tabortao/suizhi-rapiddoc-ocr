@@ -72,14 +72,18 @@ pub fn run(profile: Profile) -> Result<()> {
             println!("  - {item}");
         }
         println!("\n修复:");
-        if problems.iter().any(|item| item.starts_with("缺少 ONNX")
-            || item.starts_with("缺少 PDFium")
-            || item.starts_with("缺少 GEOS"))
-        {
+        if problems.iter().any(|item| {
+            item.starts_with("缺少 ONNX")
+                || item.starts_with("缺少 PDFium")
+                || item.starts_with("缺少 GEOS")
+        }) {
             println!("  {}", runtime::suggest_install_hint());
         }
         if problems.iter().any(|item| item.contains("模型")) {
-            println!("  suizhi-rapiddoc-ocr models fetch --profile {}", profile_name(profile));
+            println!(
+                "  suizhi-rapiddoc-ocr models fetch --profile {}",
+                profile_name(profile)
+            );
         }
         Ok(())
     }

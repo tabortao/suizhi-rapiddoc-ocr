@@ -56,12 +56,17 @@ pub struct Product {
 }
 
 impl Product {
-    pub fn from_document(document: RapidDocDocument, stem: String, elapsed_ms: u128) -> Result<Self> {
+    pub fn from_document(
+        document: RapidDocDocument,
+        stem: String,
+        elapsed_ms: u128,
+    ) -> Result<Self> {
         let markdown = match &document.markdown {
             Value::String(text) => text.clone(),
             other => serde_json::to_string(other).context("Markdown 结构不是字符串")?,
         };
-        let middle = serde_json::to_value(&document.middle_json).context("序列化 middle_json 失败")?;
+        let middle =
+            serde_json::to_value(&document.middle_json).context("序列化 middle_json 失败")?;
         let content_list = prune_discarded(document.content_list_json);
         let pages = handled_pages(&middle, &content_list);
         let images = document
@@ -158,7 +163,8 @@ impl Product {
 
         if format.wants_md() {
             let path = dir.join(format!("{stem}.md"));
-            std::fs::write(&path, &self.markdown).with_context(|| format!("写 {}", path.display()))?;
+            std::fs::write(&path, &self.markdown)
+                .with_context(|| format!("写 {}", path.display()))?;
             written.push(path);
         }
         if format.wants_middle() {

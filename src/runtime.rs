@@ -203,8 +203,8 @@ pub fn install(from: Option<&Path>, mirror: Option<&str>, force: bool) -> Result
             return report(&dest);
         }
     }
-    let platform = platform()
-        .context("当前平台没有官方原生包（仅 Windows/Linux/macOS 的 x64 与 ARM64）")?;
+    let platform =
+        platform().context("当前平台没有官方原生包（仅 Windows/Linux/macOS 的 x64 与 ARM64）")?;
     let expected = sha256_for(platform).context("缺少该平台的原生包校验值")?;
     let bytes = match from {
         Some(path) => {
@@ -228,7 +228,11 @@ fn report(dest: &Path) -> Result<()> {
         Ok(())
     } else {
         let names: Vec<&str> = lacking.iter().map(|kind| kind.name()).collect();
-        bail!("安装后在 {} 仍未找到: {}", dest.display(), names.join(" / "))
+        bail!(
+            "安装后在 {} 仍未找到: {}",
+            dest.display(),
+            names.join(" / ")
+        )
     }
 }
 
@@ -236,9 +240,7 @@ fn download(platform: &str, mirror: Option<&str>) -> Result<Vec<u8>> {
     let file = archive_name(platform);
     let url = format!("{RELEASE_BASE}/sdk-v{NATIVE_VERSION}/{file}");
     let prefixes: Vec<String> = match mirror {
-        Some(value) if value.contains("://") && value.ends_with(".zip") => {
-            return fetch(value)
-        }
+        Some(value) if value.contains("://") && value.ends_with(".zip") => return fetch(value),
         Some(value) => vec![if value.ends_with('/') {
             value.to_string()
         } else {
@@ -296,7 +298,11 @@ fn fetch(url: &str) -> Result<Vec<u8>> {
             last_report = done;
             match total {
                 Some(total) if total > 0 => {
-                    eprint!("\r  {:.1} MB / {:.1} MB", done as f64 / 1e6, total as f64 / 1e6)
+                    eprint!(
+                        "\r  {:.1} MB / {:.1} MB",
+                        done as f64 / 1e6,
+                        total as f64 / 1e6
+                    )
                 }
                 _ => eprint!("\r  {:.1} MB", done as f64 / 1e6),
             }
@@ -318,7 +324,8 @@ fn extract(bytes: &[u8], dest: &Path) -> Result<()> {
         std::fs::remove_dir_all(&staging)?;
     }
     std::fs::create_dir_all(&staging)?;
-    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).context("原生包不是合法 ZIP")?;
+    let mut archive =
+        zip::ZipArchive::new(std::io::Cursor::new(bytes)).context("原生包不是合法 ZIP")?;
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index)?;
         let Some(relative) = entry.enclosed_name() else {

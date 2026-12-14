@@ -71,7 +71,9 @@ pub fn list() -> Result<()> {
     for (id, model) in &catalog.models {
         println!("  {:<30} {:<40} {}", id, model.filename, model.url);
     }
-    println!("\n提示: 解析时表格默认用 lynxtsr（SDK 行为），清单 defaults 里的 table 仅表示下载回退项。");
+    println!(
+        "\n提示: 解析时表格默认用 lynxtsr（SDK 行为），清单 defaults 里的 table 仅表示下载回退项。"
+    );
     Ok(())
 }
 
@@ -110,7 +112,10 @@ pub fn check(verify: bool) -> Result<()> {
             .as_ref()
             .map(|path| path.display().to_string())
             .unwrap_or_else(|| "-".into());
-        println!("  {:<30} {:<38} {:<10} {}", item.id, item.filename, mark, path);
+        println!(
+            "  {:<30} {:<38} {:<10} {}",
+            item.id, item.filename, mark, path
+        );
     }
     println!(
         "\n合计 {}，就绪 {}，缺失 {}，校验失败 {}",
@@ -120,9 +125,7 @@ pub fn check(verify: bool) -> Result<()> {
         broken.len()
     );
     if !missing.is_empty() {
-        println!(
-            "补齐缺失模型: suizhi-rapiddoc-ocr models fetch --profile balanced"
-        );
+        println!("补齐缺失模型: suizhi-rapiddoc-ocr models fetch --profile balanced");
     }
     Ok(())
 }

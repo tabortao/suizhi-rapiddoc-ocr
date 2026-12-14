@@ -76,7 +76,13 @@ fn run_parse(args: &ParseArgs, verbose: bool) -> Result<()> {
     if args.jobs == 0 {
         bail!("--jobs 至少为 1");
     }
-    if args.inputs.iter().filter(|item| item.as_str() == "-").count() > 1 {
+    if args
+        .inputs
+        .iter()
+        .filter(|item| item.as_str() == "-")
+        .count()
+        > 1
+    {
         bail!("stdin 输入（-）只能出现一次");
     }
 
@@ -176,7 +182,12 @@ fn process_parallel(
             .iter()
             .enumerate()
             .map(|(index, source)| {
-                scope.spawn(move || (index, process(engine, settings, source, ranges, args, verbose)))
+                scope.spawn(move || {
+                    (
+                        index,
+                        process(engine, settings, source, ranges, args, verbose),
+                    )
+                })
             })
             .collect();
         for handle in handles {
@@ -238,8 +249,7 @@ fn process(
                 for &(start, end) in ranges.segments() {
                     let end_page = if end == usize::MAX { None } else { Some(end) };
                     let options = settings.options(start, end_page);
-                    let document =
-                        parse_bytes(engine, &bytes, &options, verbose, &source.name())?;
+                    let document = parse_bytes(engine, &bytes, &options, verbose, &source.name())?;
                     parts.push(Product::from_document(document, stem.clone(), 0)?);
                 }
                 if parts.is_empty() {
@@ -387,7 +397,10 @@ fn emit(
             } else {
                 format!("{pages} 页")
             };
-            println!("{stem}: {scope}, {images} 张图, {ms} ms → {}", dir.display());
+            println!(
+                "{stem}: {scope}, {images} 张图, {ms} ms → {}",
+                dir.display()
+            );
         }
         println!("总耗时 {total_ms} ms");
     }
