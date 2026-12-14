@@ -21,6 +21,8 @@ cuda = ["rapiddoc/cuda"]
 # 解析内核:版本锁定 0.1.2,与 docs/Reference/RapidDoc 源码一致。
 rapiddoc = { version = "=0.1.2", features = ["bundled-runtime"] }
 rapiddoc-core = "=0.1.2"
+# 只为了读内嵌的模型清单(models.json)与 SHA-256 校验,不额外引入推理代码。
+rapiddoc-inference = "=0.1.2"
 anyhow = "1"
 clap = { version = "4.5", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }

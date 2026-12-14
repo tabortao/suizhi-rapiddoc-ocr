@@ -2303,6 +2303,7 @@ dependencies = [
  "printpdf",
  "rapiddoc",
  "rapiddoc-core",
+ "rapiddoc-inference",
  "serde",
  "serde_json",
  "sha2",

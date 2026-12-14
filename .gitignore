@@ -1,5 +1,6 @@
 /target
 /output
+/.test-out*
 # 工作区私有记忆，不入库
 /.workbuddy
 # 本地缓存的原生包与手工下载物

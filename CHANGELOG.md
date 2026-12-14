@@ -14,3 +14,4 @@
 - 管道能力：`-` 读 stdin、`--json-report` 机器可读汇总、`--base64-out` 满载 JSON 不落盘。
 - 多页码区间（`--pages 1-3,5`）分段解析后合并，`page_idx` 顺延重映射。
 - 多输入并发（`--jobs`），共享同一份模型会话。
+- `content_list` 过滤 SDK 内部 `discarded` 标记，与 MinerU 原生结构对齐；摘要与 JSON 区分「处理页数 / 源页数」。

@@ -156,14 +156,16 @@ impl Settings {
     }
 
     fn resources(&self) -> RuntimeResources {
-        let mut resources = RuntimeResources::default();
-        resources.model_directory = Some(model_dir());
+        let mut resources = RuntimeResources {
+            model_directory: Some(model_dir()),
+            // SUIZHI_RAPIDDOC_NO_DOWNLOAD=1 时完全不联网，只认本地已有模型。
+            allow_download: std::env::var_os("SUIZHI_RAPIDDOC_NO_DOWNLOAD").is_none(),
+            ..Default::default()
+        };
         let runtime = runtime_dir();
         if runtime.is_dir() {
             resources.bundle_dirs.insert(0, runtime);
         }
-        // SUIZHI_RAPIDDOC_NO_DOWNLOAD=1 时完全不联网，只认本地已有模型。
-        resources.allow_download = std::env::var_os("SUIZHI_RAPIDDOC_NO_DOWNLOAD").is_none();
         resources
     }
 

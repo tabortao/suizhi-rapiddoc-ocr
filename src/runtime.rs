@@ -121,7 +121,11 @@ fn matches(kind: LibKind, name: &str) -> bool {
 pub fn find_library(kind: LibKind) -> Option<PathBuf> {
     let mut roots = Vec::new();
     for base in [runtime_dir(), exe_dir()] {
+        // 与 SDK 的搜索顺序保持一致：官方包里 ORT 放在 PrivateCRT 子目录，
+        // PDFium 在顶层，GEOS 在 geos/。
         for suffix in [
+            "RapidDoc.Runtime.PrivateCRT",
+            "runtime/RapidDoc.Runtime.PrivateCRT",
             "",
             "runtime",
             "capi",
@@ -333,14 +337,14 @@ fn extract(bytes: &[u8], dest: &Path) -> Result<()> {
     }
     // 官方包可能带一层版本目录，剥掉后统一铺平到 runtime/。
     let root = single_root(&staging).unwrap_or_else(|| staging.clone());
+    let licenses = root.join("licenses");
     let source = if root.join("runtime").is_dir() {
         root.join("runtime")
     } else {
-        root
+        root.clone()
     };
     std::fs::create_dir_all(dest)?;
     copy_tree(&source, dest)?;
-    let licenses = root.parent().unwrap_or(&root).join("licenses");
     if licenses.is_dir() {
         copy_tree(&licenses, &dest.join("licenses"))?;
     }

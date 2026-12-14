@@ -126,6 +126,10 @@ out/
 ]
 ```
 
+SDK 内部的 `discarded`（页眉/页脚/判为噪声的块）不会出现在 `content_list` 里；它们在 `middle.json` 中仍可见，需要时自行取用。
+
+摘要里的页数有两种：`2/8 页` 表示「本次处理 2 页 / 源文档 8 页」，`--json-report` 里对应 `pages` 与 `source_pages`。
+
 ## 图片是怎么进管线的
 
 RapidDoc 的 Rust 入口只接受 PDF 与 Office（内部按 ZIP/OLE 嗅探），**没有裸图片分支**。所以图片会先被包成 PDF：

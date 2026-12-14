@@ -147,7 +147,8 @@ impl PageRanges {
             if end < start {
                 bail!("页码范围起止颠倒: {part}");
             }
-            out.push((start - 1, if end == usize::MAX { end } else { end }));
+            // 1-based 含尾区间正好等于 0-based 右开区间，无需换算尾端。
+            out.push((start - 1, end));
         }
         if out.is_empty() {
             bail!("页码范围为空: {text}");
@@ -193,7 +194,7 @@ pub fn image_to_pdf(bytes: &[u8], split_long: bool) -> Result<Vec<u8>> {
     } else {
         vec![(0, height)]
     };
-    write_pdf(&rgb, width, bands)
+    write_pdf(&rgb, width, &bands)
 }
 
 /// 铺白底后取 RGB；扫描件与截图常见的 alpha 通道在此消掉，避免透明区变黑。

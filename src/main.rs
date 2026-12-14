@@ -40,7 +40,7 @@ fn main() {
 fn run(cli: &Cli) -> Result<()> {
     engine::export_env()?;
     match &cli.command {
-        Command::Parse(args) => run_parse(args, cli.verbose),
+        Command::Parse(args) => run_parse(args.as_ref(), cli.verbose),
         Command::Runtime(RuntimeArgs { action }) => match action {
             RuntimeAction::Status => runtime::status(),
             RuntimeAction::Install(options) => install_runtime(options),
@@ -278,25 +278,25 @@ fn parse_bytes(
     verbose: bool,
     name: &str,
 ) -> Result<rapiddoc::RapidDocDocument> {
-    let mut on_progress = |progress| -> std::result::Result<(), rapiddoc_core::Error> {
-        if verbose {
-            match (progress.completed, progress.total) {
-                (Some(done), Some(total)) => {
-                    eprint!("\r  [{}] {done}/{total}", progress.stage);
-                    if done >= total {
-                        eprintln!();
-                    }
-                }
-                _ => match &progress.detail {
-                    Some(detail) => eprintln!("  [{}] {detail}", progress.stage),
-                    None => eprintln!("  [{}]", progress.stage),
-                },
-            }
-        }
-        Ok(())
-    };
+    // 进度事件的类型没有对外导出，闭包必须直接写在调用处，靠期望类型推断参数与返回类型。
     engine
-        .parse_bytes(data, options, &mut on_progress)
+        .parse_bytes(data, options, &mut |event| {
+            if verbose {
+                match (event.completed, event.total) {
+                    (Some(done), Some(total)) => {
+                        eprint!("\r  [{}] {done}/{total}", event.stage);
+                        if done >= total {
+                            eprintln!();
+                        }
+                    }
+                    _ => match &event.detail {
+                        Some(detail) => eprintln!("  [{}] {detail}", event.stage),
+                        None => eprintln!("  [{}]", event.stage),
+                    },
+                }
+            }
+            Ok(())
+        })
         .map_err(|error| anyhow::anyhow!("{error}"))
         .with_context(|| format!("解析失败: {name}"))
 }
@@ -379,12 +379,15 @@ fn emit(
         for record in &records {
             let stem = record["stem"].as_str().unwrap_or("?");
             let pages = record["pages"].as_u64().unwrap_or(0);
+            let source = record["source_pages"].as_u64().unwrap_or(pages);
             let images = record["image_count"].as_u64().unwrap_or(0);
             let ms = record["elapsed_ms"].as_u64().unwrap_or(0);
-            println!(
-                "{stem}: {pages} 页, {images} 张图, {ms} ms → {}",
-                dir.display()
-            );
+            let scope = if source > pages {
+                format!("{pages}/{source} 页")
+            } else {
+                format!("{pages} 页")
+            };
+            println!("{stem}: {scope}, {images} 张图, {ms} ms → {}", dir.display());
         }
         println!("总耗时 {total_ms} ms");
     }

@@ -23,7 +23,7 @@ pub struct Cli {
 #[derive(Subcommand)]
 pub enum Command {
     /// 解析文档：图片、PDF、Office（docx/xlsx/pptx）
-    Parse(ParseArgs),
+    Parse(Box<ParseArgs>),
     /// 原生运行库（ORT / PDFium / GEOS）状态与安装
     Runtime(RuntimeArgs),
     /// ONNX 模型清单、校验与预下载

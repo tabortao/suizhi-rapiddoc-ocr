@@ -47,7 +47,10 @@ pub struct Product {
     pub middle: Value,
     pub content_list: Value,
     pub images: BTreeMap<String, Vec<u8>>,
+    /// 实际处理的页数（受 `--pages` 影响）。
     pub pages: usize,
+    /// 源文档总页数。
+    pub source_pages: usize,
     pub diagnostics: Vec<String>,
     pub elapsed_ms: u128,
 }
@@ -59,6 +62,8 @@ impl Product {
             other => serde_json::to_string(other).context("Markdown 结构不是字符串")?,
         };
         let middle = serde_json::to_value(&document.middle_json).context("序列化 middle_json 失败")?;
+        let content_list = prune_discarded(document.content_list_json);
+        let pages = handled_pages(&middle, &content_list);
         let images = document
             .images
             .into_iter()
@@ -68,9 +73,10 @@ impl Product {
             stem,
             markdown,
             middle,
-            content_list: document.content_list_json,
+            content_list,
             images,
-            pages: document.source_page_count,
+            pages,
+            source_pages: document.source_page_count.max(pages),
             diagnostics: document.diagnostics,
             elapsed_ms,
         })
@@ -87,6 +93,7 @@ impl Product {
                 content_list: json!([]),
                 images: BTreeMap::new(),
                 pages: 0,
+                source_pages: 0,
                 diagnostics: Vec::new(),
                 elapsed_ms: 0,
             };
@@ -97,12 +104,16 @@ impl Product {
                 base.markdown.push_str("\n\n");
             }
             base.markdown.push_str(&part.markdown);
-            shift_page_idx(&mut base.content_list, offset);
-            merge_array_field(&mut base.content_list, part.content_list);
-            shift_pdf_info(&mut base.middle, offset);
-            merge_pdf_info(&mut base.middle, part.middle);
+            // 偏移量只作用于新并入的那段，已合并的部分不能被二次平移。
+            let mut content = part.content_list;
+            shift_page_idx(&mut content, offset);
+            merge_array_field(&mut base.content_list, content);
+            let mut middle = part.middle;
+            shift_pdf_info(&mut middle, offset);
+            merge_pdf_info(&mut base.middle, middle);
             base.images.extend(part.images);
             base.pages += part.pages;
+            base.source_pages = base.source_pages.max(part.source_pages);
             base.diagnostics.extend(part.diagnostics);
             base.elapsed_ms += part.elapsed_ms;
         }
@@ -114,6 +125,7 @@ impl Product {
         let mut map = Map::new();
         map.insert("stem".into(), json!(self.stem));
         map.insert("pages".into(), json!(self.pages));
+        map.insert("source_pages".into(), json!(self.source_pages));
         map.insert("elapsed_ms".into(), json!(self.elapsed_ms));
         map.insert("diagnostics".into(), json!(self.diagnostics));
         map.insert("image_count".into(), json!(self.images.len()));
@@ -184,6 +196,39 @@ impl Product {
 
 fn pretty(value: &Value) -> Result<String> {
     serde_json::to_string_pretty(value).context("序列化 JSON 失败")
+}
+
+/// SDK 会在 content_list 里带内部标记 `discarded`（页眉/页脚/判为噪声的块）。
+/// MinerU 原生 content_list 没有这个类型，这里过滤掉以保持下游兼容。
+fn prune_discarded(value: Value) -> Value {
+    match value {
+        Value::Array(items) => Value::Array(
+            items
+                .into_iter()
+                .filter(|item| item.get("type").and_then(Value::as_str) != Some("discarded"))
+                .collect(),
+        ),
+        other => other,
+    }
+}
+
+/// 实际处理页数：优先数 middle 的 pdf_info，退化为 content_list 的最大 page_idx + 1。
+fn handled_pages(middle: &Value, content_list: &Value) -> usize {
+    if let Some(pages) = middle.get("pdf_info").and_then(Value::as_array) {
+        if !pages.is_empty() {
+            return pages.len();
+        }
+    }
+    content_list
+        .as_array()
+        .and_then(|items| {
+            items
+                .iter()
+                .filter_map(|item| item.get("page_idx").and_then(Value::as_u64))
+                .max()
+        })
+        .map(|max| max as usize + 1)
+        .unwrap_or(0)
 }
 
 fn file_name_of(name: &str) -> &str {
@@ -266,6 +311,7 @@ mod tests {
             content_list: json!([{ "type": "text", "text": "t", "page_idx": page_idx }]),
             images: BTreeMap::new(),
             pages,
+            source_pages: pages,
             diagnostics: Vec::new(),
             elapsed_ms: 1,
         }
