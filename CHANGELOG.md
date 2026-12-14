@@ -19,3 +19,5 @@
 ### 构建
 
 - GitHub Actions 自动打包 Windows 发行 zip：tag 发正式 Release，main 滚动更新 `latest` 预发布，并附 SHA256 校验文件。
+- 识别.bat 改为先用 `models fetch` 补齐档位模型再解析，模型缺失时不再直接开跑。
+- 发行包不再附带 docs 目录，只留 exe、runtime、脚本与说明文件。

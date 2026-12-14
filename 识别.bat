@@ -6,7 +6,7 @@ rem ============================================================
 rem  修改下面的 INPUT 为你的文件路径（可含空格，不要加引号）
 rem  也可以直接把图片/PDF 拖到本脚本上，或把路径作为第一个参数传入
 rem ============================================================
-set "INPUT=I:\Lei\Pictures\WinShun\WinShun_20261214_193407.png"
+set "INPUT=I:\Lei\Pictures\WinShun\WinShun_20261214_181859.png"
 if not "%~1"=="" set "INPUT=%~1"
 
 rem 档位: fast / balanced / accurate
@@ -65,8 +65,8 @@ echo [1/3] 检查原生运行库...
 if errorlevel 1 goto :fail
 
 echo.
-echo [2/3] 检查模型（缺失会自动下载）...
-"%EXE%" models check
+echo [2/3] 准备模型（缺失会自动下载，balanced 约 800 MB，首次较慢）...
+"%EXE%" models fetch --profile %PROFILE%
 if errorlevel 1 goto :fail
 
 echo.
@@ -83,5 +83,6 @@ exit /b 0
 :fail
 echo.
 echo 执行失败。可先运行: "%EXE%" doctor
+echo 模型下载中断可直接重跑本脚本，已下载的模型会跳过。
 pause
 exit /b 1

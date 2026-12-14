@@ -72,7 +72,6 @@ jobs:
           Copy-Item README.md, CHANGELOG.md, 识别.bat $stage
           # 中文名在部分解压工具下会乱码，另存一份 ASCII 名便于命令行使用
           Copy-Item 识别.bat "$stage/ocr.bat"
-          Copy-Item -Recurse docs $stage/docs
           Copy-Item -Recurse target/release/runtime $stage/runtime
 
           # 不含模型：model/ 目录留给首次运行自动下载，避免发行包膨胀到 800 MB+
@@ -80,7 +79,8 @@ jobs:
           @'
           首次运行会按档位自动下载模型（balanced 约 811 MB），也可先执行：
             suizhi-rapiddoc-ocr.exe models fetch --profile balanced
-          离线部署请参考 docs/MODELS.md。
+          离线部署请参考仓库 docs/MODELS.md：
+          https://github.com/tabortao/suizhi-rapiddoc-ocr/blob/main/docs/MODELS.md
           '@ | Set-Content "$stage/model/README.txt" -Encoding utf8
 
           $ver = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
@@ -127,7 +127,7 @@ jobs:
             - **不含模型**：首次解析会按档位自动下载（`balanced` 约 811 MB），
               也可先跑 `suizhi-rapiddoc-ocr.exe models fetch --profile balanced`。
             - 校验：`SHA256SUMS.txt` 与 zip 同目录。
-            - 模型与档位说明见 `docs/MODELS.md`。
+            - 模型与档位说明见仓库 `docs/MODELS.md`。
 
             ```powershell
             .\suizhi-rapiddoc-ocr.exe doctor          # 环境自检

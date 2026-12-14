@@ -64,7 +64,7 @@ suizhi-rapiddoc-ocr models fetch --profile accurate   # 预下载
 
 默认模型目录是 exe 同级 `model/`，可用 `SUIZHI_RAPIDDOC_MODEL_DIR` 或 `RAPID_MODELS_DIR` 指到版本无关的共享目录。
 
-18 个模型各自的特点、体积与选型建议见 [docs/MODELS.md](docs/MODELS.md)。
+18 个模型各自的特点、体积与选型建议见 [docs/MODELS.md](https://github.com/tabortao/suizhi-rapiddoc-ocr/blob/main/docs/MODELS.md)。
 
 档位（OCR 侧固定 PP-OCRv6 small，RapidDoc 清单里没有 medium，不造假档位）：
 
